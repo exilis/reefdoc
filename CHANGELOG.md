@@ -25,6 +25,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   asset refs, so it can be reached at a URL a CDN has never cached — an escape
   hatch when a stale CDN copy of `/app.js` can't be purged from the host.
 
+## [0.16.1] - 2026-09-27
+
+### Security
+- `/api/tree` and `/api/watch` now refuse directories the tree hides: hidden
+  and `node_modules` directories (the `.worktrees` exception and the
+  dot-directory allowlist still apply), and symlinks that resolve to such a
+  directory or outside the root. Previously the names inside a hidden
+  directory could be listed, and changes in it observed, by asking for the
+  directory by path. File contents were already protected since 0.15.1.
+
+## [0.16.0] - 2026-09-27
+
+### Added
+- `.mkv` (Matroska) videos are now listed in the tree and served as
+  `video/x-matroska` with HTTP Range streaming. Browsers that demux Matroska
+  natively (the Chromium family, codecs permitting) play them inline.
+- Honest fallback for unplayable media: when a `<video>`/`<audio>` element
+  fails to load or decode (unsupported container **or** codec — e.g. `.mkv`
+  in Firefox/Safari, or an HEVC `.mov` in Chromium), the player is replaced
+  by a clear message naming the file, a download link, and a conversion hint
+  — instead of a dead black player. Containers no browser plays natively
+  (`.avi`, `.wmv`, `.flv`) remain deliberately excluded from the tree.
+
+## [0.15.1] - 2026-09-27
+
+### Security
+- `/api/file` now serves only files the tree would list: viewable types, with
+  no hidden or `node_modules` directory on the path (the `.worktrees`
+  exception still applies). Previously any file under the root could be
+  fetched by path, including dotfiles such as `.env`. Symlinks that resolve
+  to a non-listable file are rejected as well. Rejected paths answer 404.
+
 ## [0.15.0] - 2026-08-01
 
 ### Added
@@ -187,6 +219,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   via an on-demand filesystem watcher scoped to the visible tree.
 - Path-traversal-safe file serving and a `--version` flag.
 
+[0.16.1]: https://github.com/exilis/reefdoc/releases/tag/v0.16.1
+[0.16.0]: https://github.com/exilis/reefdoc/releases/tag/v0.16.0
+[0.15.1]: https://github.com/exilis/reefdoc/releases/tag/v0.15.1
 [0.15.0]: https://github.com/exilis/reefdoc/releases/tag/v0.15.0
 [0.14.0]: https://github.com/exilis/reefdoc/releases/tag/v0.14.0
 [0.13.0]: https://github.com/exilis/reefdoc/releases/tag/v0.13.0

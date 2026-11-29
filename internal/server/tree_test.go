@@ -195,6 +195,7 @@ func TestListDir_ListsMediaFiles(t *testing.T) {
 	writeFile(t, filepath.Join(root, "photo.jpeg"))
 	writeFile(t, filepath.Join(root, "icon.svg"))
 	writeFile(t, filepath.Join(root, "voice.mp3"))
+	writeFile(t, filepath.Join(root, "render.mkv"))
 	writeFile(t, filepath.Join(root, "notes.md"))
 	writeFile(t, filepath.Join(root, "ignore.txt"))
 
@@ -207,7 +208,7 @@ func TestListDir_ListsMediaFiles(t *testing.T) {
 		names = append(names, n.Name)
 	}
 	// files sorted case-insensitively; ignore.txt excluded
-	want := []string{"Anim.WEBM", "clip.mp4", "icon.svg", "notes.md", "photo.jpeg", "voice.mp3"}
+	want := []string{"Anim.WEBM", "clip.mp4", "icon.svg", "notes.md", "photo.jpeg", "render.mkv", "voice.mp3"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("got %v want %v", names, want)
 	}
@@ -229,5 +230,62 @@ func TestListDir_ListsJSON(t *testing.T) {
 	want := []string{"config.json", "notes.md"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("got %v want %v", names, want)
+	}
+}
+
+func TestListDir_OnlyListsDirectoriesTheTreeWouldShow(t *testing.T) {
+	cases := []struct {
+		name    string
+		relDir  string
+		wantErr bool
+	}{
+		{"plain dir", "docs", false},
+		{"allowlisted dot dir", ".claude", false},
+		{"hidden dir under a worktree", ".worktrees/w/.github", false},
+		{"hidden dir", ".ssh", true},
+		{"dir nested under hidden dir", "a/.secrets/b", true},
+		{"node_modules", "node_modules/pkg", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeFile(t, filepath.Join(root, filepath.FromSlash(c.relDir), "notes.md"))
+			nodes, err := ListDir(root, c.relDir)
+			if c.wantErr {
+				if err == nil {
+					t.Fatalf("ListDir(%q) listed %d nodes, want error", c.relDir, len(nodes))
+				}
+				return
+			}
+			if err != nil || len(nodes) != 1 {
+				t.Fatalf("ListDir(%q) = %d nodes, err %v; want 1 node", c.relDir, len(nodes), err)
+			}
+		})
+	}
+}
+
+func TestListDir_RejectsSymlinkToUnlistableDir(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	writeFile(t, filepath.Join(root, ".ssh", "notes.md"))
+	writeFile(t, filepath.Join(outside, "notes.md"))
+	writeFile(t, filepath.Join(root, "docs", "notes.md"))
+	links := map[string]string{
+		"to-hidden":  filepath.Join(root, ".ssh"),
+		"to-outside": outside,
+		"to-docs":    filepath.Join(root, "docs"),
+	}
+	for name, target := range links {
+		if err := os.Symlink(target, filepath.Join(root, name)); err != nil {
+			t.Skip("symlinks unsupported")
+		}
+	}
+	for _, name := range []string{"to-hidden", "to-outside"} {
+		if nodes, err := ListDir(root, name); err == nil {
+			t.Fatalf("ListDir(%q) listed %d nodes, want error", name, len(nodes))
+		}
+	}
+	if nodes, err := ListDir(root, "to-docs"); err != nil || len(nodes) != 1 {
+		t.Fatalf("ListDir(to-docs) = %d nodes, err %v; want 1 node", len(nodes), err)
 	}
 }

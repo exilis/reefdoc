@@ -10,10 +10,10 @@ files change on disk.
 
 You edit markdown in your own editor; `reefdoc` is the preview.
 
-> **Latest release: [v0.15.0](https://github.com/exilis/reefdoc/releases/tag/v0.15.0).**
-> Recent highlights: **inline media viewing** — videos, images, and audio in
-> the served tree open in native browser players, streamed with HTTP Range
-> support so even huge videos seek instantly.
+> **Latest release: [v0.16.1](https://github.com/exilis/reefdoc/releases/tag/v0.16.1).**
+> Recent highlights: **security fix** — `/api/tree` and `/api/watch` now
+> refuse hidden directories, completing the `/api/file` restriction from
+> v0.15.1; plus **MKV support** and a clear fallback for unplayable media.
 > Full history in the [changelog](CHANGELOG.md).
 
 ```bash
@@ -41,8 +41,10 @@ go build -o reefdoc . && ./reefdoc ./docs
 - GitHub-flavored markdown, code syntax highlighting, and mermaid diagrams
 - [Allium](https://allium.dev) spec files (`.allium`) rendered as formatted cards
 - Preview PDF, DOCX, XLSX, and PPTX files in the browser (rendered client-side)
-- Play videos (MP4/WebM/MOV), view images (PNG/JPEG/GIF/WebP/SVG), and
-  listen to audio (WAV/MP3) inline — streamed with HTTP Range support
+- Play videos (MP4/WebM/MOV, plus MKV where the browser supports Matroska —
+  Chromium family), view images (PNG/JPEG/GIF/WebP/SVG), and listen to audio
+  (WAV/MP3) inline — streamed with HTTP Range support; unplayable
+  container/codec combinations show a clear message with a download link
 - Download the open document (its original file) with one click
 - Auto table of contents from document headings
 - Dark / light theme (mermaid follows the theme)
